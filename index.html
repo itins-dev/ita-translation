@@ -1,1 +1,344 @@
-<p> test</p>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Italian Lesson Generator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #f5f0eb;
+      color: #2c2c2c;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      color: #006341;
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      color: #666;
+      margin-top: 0.4rem;
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      padding: 1.8rem;
+      width: 100%;
+      max-width: 680px;
+    }
+
+    .form-group {
+      margin-bottom: 1.2rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #444;
+      margin-bottom: 0.4rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    input[type="text"],
+    input[type="password"] {
+      width: 100%;
+      padding: 0.65rem 0.9rem;
+      border: 1.5px solid #ddd;
+      border-radius: 8px;
+      font-size: 1rem;
+      transition: border-color 0.2s;
+      background: #fafafa;
+    }
+
+    input[type="text"]:focus,
+    input[type="password"]:focus {
+      outline: none;
+      border-color: #006341;
+      background: #fff;
+    }
+
+    .key-row {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .key-row input { flex: 1; }
+
+    .toggle-key {
+      background: none;
+      border: 1.5px solid #ddd;
+      border-radius: 8px;
+      padding: 0.6rem 0.75rem;
+      cursor: pointer;
+      font-size: 0.8rem;
+      color: #666;
+      white-space: nowrap;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .toggle-key:hover { border-color: #006341; color: #006341; }
+
+    .hint {
+      font-size: 0.78rem;
+      color: #888;
+      margin-top: 0.3rem;
+    }
+
+    .hint a { color: #006341; }
+
+    button.generate {
+      width: 100%;
+      padding: 0.8rem;
+      background: #006341;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin-top: 0.4rem;
+    }
+
+    button.generate:hover:not(:disabled) { background: #004d32; }
+    button.generate:disabled { background: #9db8af; cursor: not-allowed; }
+
+    .error {
+      display: none;
+      background: #fff0f0;
+      border: 1px solid #f5c6c6;
+      border-radius: 8px;
+      padding: 0.7rem 1rem;
+      color: #c0392b;
+      font-size: 0.9rem;
+      margin-top: 1rem;
+    }
+
+    .result {
+      display: none;
+      margin-top: 1.5rem;
+    }
+
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.8rem;
+    }
+
+    .result-header h2 {
+      font-size: 1.1rem;
+      color: #006341;
+    }
+
+    .copy-btn {
+      background: none;
+      border: 1.5px solid #006341;
+      color: #006341;
+      border-radius: 6px;
+      padding: 0.3rem 0.75rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .copy-btn:hover { background: #006341; color: #fff; }
+
+    .lesson-box {
+      background: #f9f7f4;
+      border: 1px solid #e0d9d0;
+      border-radius: 8px;
+      padding: 1.2rem;
+      font-size: 0.95rem;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 60vh;
+      overflow-y: auto;
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid rgba(255,255,255,0.5);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    footer {
+      margin-top: 2rem;
+      font-size: 0.78rem;
+      color: #aaa;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Lezione d'Italiano</h1>
+  <p>Generate an Italian lesson on any topic — in English or Italian</p>
+</header>
+
+<div class="card">
+
+  <div class="form-group">
+    <label for="apiKey">Pollinations API Key (BYOK)</label>
+    <div class="key-row">
+      <input type="password" id="apiKey" placeholder="sk_... or pk_..." autocomplete="off" />
+      <button class="toggle-key" onclick="toggleKeyVisibility()">Show</button>
+    </div>
+    <p class="hint">Get a key at <a href="https://enter.pollinations.ai" target="_blank" rel="noopener">enter.pollinations.ai</a></p>
+  </div>
+
+  <div class="form-group">
+    <label for="topic">Topic</label>
+    <input type="text" id="topic" placeholder="e.g. ordering food at a restaurant / ordinare al ristorante" />
+  </div>
+
+  <button class="generate" id="generateBtn" onclick="generateLesson()">Generate Lesson</button>
+
+  <div class="error" id="error"></div>
+
+  <div class="result" id="result">
+    <div class="result-header">
+      <h2>Your Italian Lesson</h2>
+      <button class="copy-btn" onclick="copyLesson()">Copy</button>
+    </div>
+    <div class="lesson-box" id="lessonBox"></div>
+  </div>
+
+</div>
+
+<footer>Powered by Pollinations.ai &middot; Gemini Fast model</footer>
+
+<script>
+  const API_URL = 'https://gen.pollinations.ai/v1/chat/completions';
+
+  const SYSTEM_PROMPT = `You are an expert Italian language teacher. When given a topic, create a structured, practical Italian lesson.
+
+The lesson should include:
+1. **Introduction** – Brief context about the topic in English
+2. **Key Vocabulary** – 8-12 essential words/phrases with Italian, pronunciation guide, and English meaning
+3. **Useful Phrases** – 6-8 natural sentences in Italian with English translations
+4. **Grammar Note** – One relevant grammar point illustrated with examples
+5. **Mini Dialogue** – A short realistic dialogue using the vocabulary
+6. **Practice Exercise** – 3 simple exercises (fill-in-the-blank or translation)
+
+Keep it engaging, practical, and beginner-to-intermediate friendly. Use clear formatting with headers.`;
+
+  function toggleKeyVisibility() {
+    const input = document.getElementById('apiKey');
+    const btn = document.querySelector('.toggle-key');
+    if (input.type === 'password') {
+      input.type = 'text';
+      btn.textContent = 'Hide';
+    } else {
+      input.type = 'password';
+      btn.textContent = 'Show';
+    }
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('error');
+    el.textContent = msg;
+    el.style.display = 'block';
+  }
+
+  function hideError() {
+    document.getElementById('error').style.display = 'none';
+  }
+
+  async function generateLesson() {
+    const apiKey = document.getElementById('apiKey').value.trim();
+    const topic = document.getElementById('topic').value.trim();
+    const btn = document.getElementById('generateBtn');
+    const result = document.getElementById('result');
+    const lessonBox = document.getElementById('lessonBox');
+
+    hideError();
+
+    if (!apiKey) { showError('Please enter your Pollinations API key.'); return; }
+    if (!topic) { showError('Please enter a topic for the lesson.'); return; }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>Generating…';
+    result.style.display = 'none';
+    lessonBox.textContent = '';
+
+    try {
+      const response = await fetch(API_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: 'gemini-fast',
+          messages: [
+            { role: 'system', content: SYSTEM_PROMPT },
+            { role: 'user', content: `Create an Italian lesson about: ${topic}` }
+          ]
+        })
+      });
+
+      if (!response.ok) {
+        const errText = await response.text();
+        throw new Error(`API error ${response.status}: ${errText}`);
+      }
+
+      const data = await response.json();
+      const lesson = data?.choices?.[0]?.message?.content;
+
+      if (!lesson) throw new Error('No lesson content returned from the API.');
+
+      lessonBox.textContent = lesson;
+      result.style.display = 'block';
+    } catch (err) {
+      showError(err.message || 'Something went wrong. Please try again.');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = 'Generate Lesson';
+    }
+  }
+
+  function copyLesson() {
+    const text = document.getElementById('lessonBox').textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.querySelector('.copy-btn');
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = 'Copy'; }, 2000);
+    });
+  }
+
+  document.getElementById('topic').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') generateLesson();
+  });
+</script>
+
+</body>
+</html>
