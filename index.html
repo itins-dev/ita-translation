@@ -44,6 +44,64 @@
       max-width: 680px;
     }
 
+    /* Auth section */
+    .auth-section {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.9rem 1rem;
+      border-radius: 8px;
+      margin-bottom: 1.4rem;
+      border: 1.5px solid #ddd;
+      background: #fafafa;
+    }
+
+    .auth-section.connected {
+      border-color: #006341;
+      background: #f0f7f4;
+    }
+
+    .auth-status {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.9rem;
+    }
+
+    .auth-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #ccc;
+      flex-shrink: 0;
+    }
+
+    .auth-dot.on { background: #006341; }
+
+    .auth-btn {
+      padding: 0.45rem 1rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: background 0.2s;
+    }
+
+    .auth-btn.connect {
+      background: #006341;
+      color: #fff;
+    }
+    .auth-btn.connect:hover { background: #004d32; }
+
+    .auth-btn.disconnect {
+      background: none;
+      border: 1.5px solid #ccc;
+      color: #888;
+    }
+    .auth-btn.disconnect:hover { border-color: #c0392b; color: #c0392b; }
+
+    /* Form */
     .form-group {
       margin-bottom: 1.2rem;
     }
@@ -58,8 +116,7 @@
       letter-spacing: 0.5px;
     }
 
-    input[type="text"],
-    input[type="password"] {
+    input[type="text"] {
       width: 100%;
       padding: 0.65rem 0.9rem;
       border: 1.5px solid #ddd;
@@ -69,41 +126,11 @@
       background: #fafafa;
     }
 
-    input[type="text"]:focus,
-    input[type="password"]:focus {
+    input[type="text"]:focus {
       outline: none;
       border-color: #006341;
       background: #fff;
     }
-
-    .key-row {
-      display: flex;
-      gap: 0.5rem;
-      align-items: center;
-    }
-
-    .key-row input { flex: 1; }
-
-    .toggle-key {
-      background: none;
-      border: 1.5px solid #ddd;
-      border-radius: 8px;
-      padding: 0.6rem 0.75rem;
-      cursor: pointer;
-      font-size: 0.8rem;
-      color: #666;
-      white-space: nowrap;
-      transition: border-color 0.2s, color 0.2s;
-    }
-    .toggle-key:hover { border-color: #006341; color: #006341; }
-
-    .hint {
-      font-size: 0.78rem;
-      color: #888;
-      margin-top: 0.3rem;
-    }
-
-    .hint a { color: #006341; }
 
     button.generate {
       width: 100%;
@@ -206,13 +233,12 @@
 
 <div class="card">
 
-  <div class="form-group">
-    <label for="apiKey">Pollinations API Key (BYOK)</label>
-    <div class="key-row">
-      <input type="password" id="apiKey" placeholder="sk_... or pk_..." autocomplete="off" />
-      <button class="toggle-key" onclick="toggleKeyVisibility()">Show</button>
+  <div class="auth-section" id="authSection">
+    <div class="auth-status">
+      <div class="auth-dot" id="authDot"></div>
+      <span id="authLabel">Not connected</span>
     </div>
-    <p class="hint">Get a key at <a href="https://enter.pollinations.ai" target="_blank" rel="noopener">enter.pollinations.ai</a></p>
+    <button class="auth-btn connect" id="authBtn" onclick="handleAuth()">Connect with Pollinations</button>
   </div>
 
   <div class="form-group">
@@ -220,7 +246,7 @@
     <input type="text" id="topic" placeholder="e.g. ordering food at a restaurant / ordinare al ristorante" />
   </div>
 
-  <button class="generate" id="generateBtn" onclick="generateLesson()">Generate Lesson</button>
+  <button class="generate" id="generateBtn" onclick="generateLesson()" disabled>Generate Lesson</button>
 
   <div class="error" id="error"></div>
 
@@ -237,6 +263,11 @@
 <footer>Powered by Pollinations.ai &middot; Gemini Fast model</footer>
 
 <script>
+  // Optional: set your app_key (pk_...) from enter.pollinations.ai for attribution & tier upgrades.
+  // Leave empty to use the generic flow.
+  const APP_KEY = '';
+
+  const STORAGE_KEY = 'pollinations_api_key';
   const API_URL = 'https://gen.pollinations.ai/v1/chat/completions';
 
   const SYSTEM_PROMPT = `You are an expert Italian language teacher. When given a topic, create a structured, practical Italian lesson.
@@ -251,17 +282,72 @@ The lesson should include:
 
 Keep it engaging, practical, and beginner-to-intermediate friendly. Use clear formatting with headers.`;
 
-  function toggleKeyVisibility() {
-    const input = document.getElementById('apiKey');
-    const btn = document.querySelector('.toggle-key');
-    if (input.type === 'password') {
-      input.type = 'text';
-      btn.textContent = 'Hide';
+  // ── Auth ────────────────────────────────────────────────────────────────────
+
+  function getStoredKey() {
+    return localStorage.getItem(STORAGE_KEY);
+  }
+
+  function storeKey(key) {
+    localStorage.setItem(STORAGE_KEY, key);
+  }
+
+  function clearKey() {
+    localStorage.removeItem(STORAGE_KEY);
+  }
+
+  function updateAuthUI(connected) {
+    const section = document.getElementById('authSection');
+    const dot     = document.getElementById('authDot');
+    const label   = document.getElementById('authLabel');
+    const btn     = document.getElementById('authBtn');
+    const genBtn  = document.getElementById('generateBtn');
+
+    if (connected) {
+      section.classList.add('connected');
+      dot.classList.add('on');
+      label.textContent = 'Connected to Pollinations';
+      btn.textContent = 'Disconnect';
+      btn.className = 'auth-btn disconnect';
+      genBtn.disabled = false;
     } else {
-      input.type = 'password';
-      btn.textContent = 'Show';
+      section.classList.remove('connected');
+      dot.classList.remove('on');
+      label.textContent = 'Not connected';
+      btn.textContent = 'Connect with Pollinations';
+      btn.className = 'auth-btn connect';
+      genBtn.disabled = true;
     }
   }
+
+  function handleAuth() {
+    if (getStoredKey()) {
+      // Disconnect
+      clearKey();
+      updateAuthUI(false);
+    } else {
+      // Redirect to Pollinations authorize screen
+      const params = new URLSearchParams({ redirect_url: location.href });
+      if (APP_KEY) params.set('app_key', APP_KEY);
+      window.location.href = `https://enter.pollinations.ai/authorize?${params}`;
+    }
+  }
+
+  function init() {
+    // Check if returning from Pollinations with a key in the URL hash
+    const hash = new URLSearchParams(location.hash.slice(1));
+    const keyFromHash = hash.get('api_key');
+
+    if (keyFromHash) {
+      storeKey(keyFromHash);
+      // Clean the key from the URL (never expose it in history/logs)
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+
+    updateAuthUI(!!getStoredKey());
+  }
+
+  // ── Lesson generation ────────────────────────────────────────────────────────
 
   function showError(msg) {
     const el = document.getElementById('error');
@@ -274,16 +360,16 @@ Keep it engaging, practical, and beginner-to-intermediate friendly. Use clear fo
   }
 
   async function generateLesson() {
-    const apiKey = document.getElementById('apiKey').value.trim();
-    const topic = document.getElementById('topic').value.trim();
-    const btn = document.getElementById('generateBtn');
+    const apiKey = getStoredKey();
+    const topic  = document.getElementById('topic').value.trim();
+    const btn    = document.getElementById('generateBtn');
     const result = document.getElementById('result');
     const lessonBox = document.getElementById('lessonBox');
 
     hideError();
 
-    if (!apiKey) { showError('Please enter your Pollinations API key.'); return; }
-    if (!topic) { showError('Please enter a topic for the lesson.'); return; }
+    if (!apiKey) { showError('Please connect with Pollinations first.'); return; }
+    if (!topic)  { showError('Please enter a topic for the lesson.'); return; }
 
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner"></span>Generating…';
@@ -308,6 +394,12 @@ Keep it engaging, practical, and beginner-to-intermediate friendly. Use clear fo
 
       if (!response.ok) {
         const errText = await response.text();
+        // If unauthorized, the key may be expired — clear it
+        if (response.status === 401 || response.status === 403) {
+          clearKey();
+          updateAuthUI(false);
+          throw new Error('Your session has expired. Please reconnect with Pollinations.');
+        }
         throw new Error(`API error ${response.status}: ${errText}`);
       }
 
@@ -338,6 +430,8 @@ Keep it engaging, practical, and beginner-to-intermediate friendly. Use clear fo
   document.getElementById('topic').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') generateLesson();
   });
+
+  init();
 </script>
 
 </body>
