@@ -32,6 +32,16 @@
   </div>
 
   <div class="form-group">
+    <label>Model</label>
+    <div class="model-selector" id="modelSelector">
+      <button class="model-btn active" data-model="gemini-fast" onclick="selectModel(this)">Gemini Fast</button>
+      <button class="model-btn"        data-model="nova-fast"   onclick="selectModel(this)">Nova Fast</button>
+      <button class="model-btn"        data-model="openai"      onclick="selectModel(this)">OpenAI</button>
+      <button class="model-btn"        data-model="claude-fast" onclick="selectModel(this)">Claude Fast</button>
+    </div>
+  </div>
+
+  <div class="form-group">
     <label for="topic">Topic</label>
     <input type="text" id="topic" placeholder="e.g. ordering food at a restaurant / ordinare al ristorante" />
   </div>
@@ -54,7 +64,7 @@
 <footer>
   Powered by Pollinations.ai
   <span class="dot">●</span>
-  Gemini Fast
+  <span id="footerModel">Gemini Fast</span>
 </footer>
 
 <script>
@@ -75,6 +85,24 @@ The lesson should include:
 6. **Practice Exercise** – 3 simple exercises (fill-in-the-blank or translation)
 
 Keep it engaging, practical, and beginner-to-intermediate friendly. Use clear formatting with headers.`;
+
+  // ── Model selector ──────────────────────────────────────────────────────────
+
+  let selectedModel = 'gemini-fast';
+
+  const MODEL_LABELS = {
+    'gemini-fast': 'Gemini Fast',
+    'nova-fast':   'Nova Fast',
+    'openai':      'OpenAI',
+    'claude-fast': 'Claude Fast',
+  };
+
+  function selectModel(btn) {
+    document.querySelectorAll('.model-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedModel = btn.dataset.model;
+    document.getElementById('footerModel').textContent = MODEL_LABELS[selectedModel];
+  }
 
   // ── Auth ────────────────────────────────────────────────────────────────────
 
@@ -164,7 +192,7 @@ Keep it engaging, practical, and beginner-to-intermediate friendly. Use clear fo
           'Authorization': `Bearer ${apiKey}`
         },
         body: JSON.stringify({
-          model: 'nova-fast',
+          model: selectedModel,
           messages: [
             { role: 'system', content: SYSTEM_PROMPT },
             { role: 'user',   content: `Create an Italian lesson about: ${topic}` }
